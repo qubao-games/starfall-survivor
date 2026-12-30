@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14384a">
+<meta name="description" content="Starfall Survivor — a flat 2D arena survival game. Kite the horde, gather XP gems, pick upgrades and live till dawn.">
+<title>Starfall Survivor</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Starfall Survivor game canvas"></canvas>
+
+<header id="hud" hidden>
+  <div class="hud-left">
+    <div id="hudObjective" class="hud-objective"></div>
+    <div class="hud-stats">
+      <span><em data-i18n="level"></em><strong id="hudLevel">1</strong></span>
+      <span><em data-i18n="time"></em><strong id="hudTime">0:00</strong></span>
+      <span><em data-i18n="kills"></em><strong id="hudKills">0</strong></span>
+    </div>
+  </div>
+  <div class="hud-right">
+    <button id="btnSound" class="icon-btn" aria-label="Sound">♪</button>
+    <button id="btnRestart" class="icon-btn" aria-label="Restart">↺</button>
+    <button id="btnHudSettings" class="icon-btn" aria-label="Settings">⚙</button>
+    <button id="btnPause" class="icon-btn" aria-label="Pause">❚❚</button>
+  </div>
+</header>
+
+<div id="flightHud" hidden>
+  <div class="wind-box">
+    <div id="hpValue">100</div>
+    <span data-i18n="hp"></span>
+  </div>
+  <div class="gauge-box">
+    <div class="gauge-labels"><span data-i18n="xp"></span><strong id="hudXp">0/5</strong></div>
+    <div class="gauge" id="xpGauge">
+      <div class="gauge-zone" id="gaugeZone"></div>
+      <div class="gauge-needle" id="gaugeNeedle"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="touch" hidden>
+  <div class="steer-btns">
+    <button id="btnLeft" aria-label="Move left">◀</button>
+    <button id="btnRight" aria-label="Move right">▶</button>
+  </div>
+  <div class="trim-btns">
+    <button id="btnTrimIn" aria-label="Move up">▲</button>
+    <button id="btnTrimOut" aria-label="Move down">▼</button>
+  </div>
+</div>
+
+<!-- Tutorial layer: spotlight + card, never blocks the controls -->
+<button id="btnDash" hidden aria-label="Dash">⚡</button>
+<div id="tutLayer" hidden>
+  <div id="tutSpot"></div>
+  <div id="tutCard">
+    <div class="tut-head">
+      <span id="tutProgress"></span>
+      <span class="tut-dots" id="tutDots"></span>
+    </div>
+    <h3 id="tutTitle"></h3>
+    <p id="tutBody"></p>
+    <p id="tutHint" class="tut-hint"></p>
+    <div class="tut-actions">
+      <button id="btnTutPause" class="tut-btn" data-i18n="pause"></button>
+      <button id="btnTutSkip" class="tut-btn skip" data-i18n="tutSkip"></button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <section class="panel" id="panel-menu">
+    <div class="kicker" data-i18n="subtitle"></div>
+    <div class="game-logo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 7.2L22 9l-5.6 4.6L18.2 21 12 16.8 5.8 21l1.8-7.4L2 9l7.4-.8z"/></svg>
+      <h1 data-i18n="title"></h1>
+    </div>
+    <div class="rule"><span>✦</span></div>
+    <p class="tagline" data-i18n="tagline"></p>
+    <p class="best-line" id="menuBest"></p>
+    <nav class="menu-list">
+      <button id="btnStart" class="menu-item primary"><span data-i18n="start"></span></button>
+      <button id="btnTutorial" class="menu-item"><span data-i18n="replayTutorial"></span></button>
+      <button id="btnHow" class="menu-item"><span data-i18n="howTo"></span></button>
+      <button id="btnSettings" class="menu-item"><span data-i18n="settings"></span></button>
+    </nav>
+    <div class="menu-lang">
+      <label for="langSelectMenu" data-i18n="language"></label>
+      <select id="langSelectMenu"></select>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-how" hidden>
+    <h2 data-i18n="howTitle"></h2>
+    <div class="rule"><span>✦</span></div>
+    <ul id="howList" class="how-list"></ul>
+    <button class="menu-item back" data-back="menu"><span data-i18n="back"></span></button>
+  </section>
+
+  <section class="panel" id="panel-levelup" hidden>
+  <div class="panel-card levelup-card">
+    <h2 data-i18n="levelUp"></h2>
+    <div id="upgradeCards"></div>
+  </div>
+</section>
+
+<section class="panel settings-panel" id="panel-settings" hidden>
+    <h2 data-i18n="settings"></h2>
+    <div class="rule"><span>✦</span></div>
+    <div class="settings-tabs" role="tablist">
+      <button data-tab="audio" class="tab active" data-i18n="secAudio"></button>
+      <button data-tab="display" class="tab" data-i18n="secDisplay"></button>
+      <button data-tab="controls" class="tab" data-i18n="secControls"></button>
+      <button data-tab="gameplay" class="tab" data-i18n="secGameplay"></button>
+      <button data-tab="data" class="tab" data-i18n="secData"></button>
+    </div>
+
+    <div class="settings-section" data-section="audio">
+      <div class="setting-row"><label for="masterRange" data-i18n="masterVol"></label>
+        <input type="range" id="masterRange" min="0" max="100"></div>
+      <div class="setting-row"><label for="musicRange" data-i18n="music"></label>
+        <input type="range" id="musicRange" min="0" max="100"></div>
+      <div class="setting-row"><label for="musicCheck" data-i18n="musicOn"></label>
+        <input type="checkbox" id="musicCheck" class="switch"></div>
+      <div class="setting-row"><label for="sfxRange" data-i18n="sound"></label>
+        <input type="range" id="sfxRange" min="0" max="100"></div>
+      <div class="setting-row"><label for="sfxCheck" data-i18n="sfxOn"></label>
+        <input type="checkbox" id="sfxCheck" class="switch"></div>
+      <div class="setting-row"><label for="muteCheck" data-i18n="mute"></label>
+        <input type="checkbox" id="muteCheck" class="switch"></div>
+    </div>
+
+    <div class="settings-section" data-section="display" hidden>
+      <div class="setting-row"><label for="langSelect" data-i18n="language"></label>
+        <select id="langSelect"></select></div>
+      <div class="setting-row"><label for="qualitySelect" data-i18n="quality"></label>
+        <select id="qualitySelect">
+          <option value="auto" data-i18n="qAuto"></option>
+          <option value="high" data-i18n="qHigh"></option>
+          <option value="low" data-i18n="qLow"></option>
+        </select></div>
+      <div class="setting-row"><span data-i18n="fullscreen"></span>
+        <button id="btnFullscreen" class="text-btn" data-i18n="fullscreen"></button></div>
+      <div class="setting-row"><label for="animCheck" data-i18n="animations"></label>
+        <input type="checkbox" id="animCheck" class="switch"></div>
+    </div>
+
+    <div class="settings-section" data-section="controls" hidden>
+      <div class="setting-row"><label for="sensitivityRange" data-i18n="sensitivity"></label>
+        <input type="range" id="sensitivityRange" min="50" max="180"></div>
+      <div class="setting-row"><label for="controlModeSelect" data-i18n="controlMode"></label>
+        <select id="controlModeSelect">
+          <option value="both" data-i18n="modeBoth"></option>
+          <option value="buttons" data-i18n="modeButtons"></option>
+          <option value="drag" data-i18n="modeDrag"></option>
+        </select></div>
+      <div class="setting-row"><label for="swapTouchCheck" data-i18n="swapTouch"></label>
+        <input type="checkbox" id="swapTouchCheck" class="switch"></div>
+      <div class="setting-row keybind-head"><span data-i18n="keybinds"></span></div>
+      <div class="setting-row"><span data-i18n="actLeft"></span>
+        <button class="key-btn" data-rebind="left"></button></div>
+      <div class="setting-row"><span data-i18n="actRight"></span>
+        <button class="key-btn" data-rebind="right"></button></div>
+      <div class="setting-row"><span data-i18n="actTrimIn"></span>
+        <button class="key-btn" data-rebind="trimIn"></button></div>
+      <div class="setting-row"><span data-i18n="actTrimOut"></span>
+        <button class="key-btn" data-rebind="trimOut"></button></div>
+    </div>
+
+    <div class="settings-section" data-section="gameplay" hidden>
+      <div class="setting-row"><label for="difficultySelect" data-i18n="difficulty"></label>
+        <select id="difficultySelect">
+          <option value="calm" data-i18n="diffCalm"></option>
+          <option value="normal" data-i18n="diffNormal"></option>
+          <option value="storm" data-i18n="diffStorm"></option>
+        </select></div>
+      <div class="setting-row"><label for="hintsCheck" data-i18n="hints"></label>
+        <input type="checkbox" id="hintsCheck" class="switch"></div>
+      <div class="setting-row"><label for="vibrationCheck" data-i18n="vibration"></label>
+        <input type="checkbox" id="vibrationCheck" class="switch"></div>
+      <div class="setting-row"><span data-i18n="replayTutorial"></span>
+        <button id="btnSettingsTutorial" class="text-btn" data-i18n="replayTutorial"></button></div>
+    </div>
+
+    <div class="settings-section" data-section="data" hidden>
+      <div class="setting-row"><label for="autosaveCheck" data-i18n="autosave"></label>
+        <input type="checkbox" id="autosaveCheck" class="switch"></div>
+      <div class="setting-row"><span data-i18n="restoreDefaults"></span>
+        <button id="btnRestoreDefaults" class="text-btn" data-i18n="restoreDefaults"></button></div>
+      <div class="setting-row danger"><span data-i18n="clearSave"></span>
+        <button id="btnReset" class="text-btn" data-i18n="clearSave"></button></div>
+    </div>
+
+    <div class="settings-footer">
+      <button id="btnSettingsBack" class="tut-btn"><span data-i18n="back"></span></button>
+      <button id="btnSettingsReturnGame" class="tut-btn" hidden><span data-i18n="returnGame"></span></button>
+      <button id="btnSettingsMenu" class="tut-btn"><span data-i18n="menu"></span></button>
+    </div>
+  </section>
+
+  <section class="panel compact" id="panel-pause" hidden>
+    <h2 data-i18n="pause"></h2>
+    <div class="rule"><span>✦</span></div>
+    <nav class="menu-list">
+      <button id="btnResume" class="menu-item primary"><span data-i18n="resume"></span></button>
+      <button id="btnPauseRestart" class="menu-item"><span data-i18n="restart"></span></button>
+      <button id="btnPauseTutorial" class="menu-item"><span data-i18n="replayTutorial"></span></button>
+      <button id="btnPauseSettings" class="menu-item"><span data-i18n="settings"></span></button>
+      <button id="btnPauseMenu" class="menu-item"><span data-i18n="menu"></span></button>
+    </nav>
+  </section>
+
+  <section class="panel compact" id="panel-tutdone" hidden>
+    <div class="seals">✦</div>
+    <h2 data-i18n="tutDoneTitle"></h2>
+    <div class="rule"><span>✦</span></div>
+    <p class="tagline" data-i18n="tutDoneText"></p>
+    <nav class="menu-list">
+      <button id="btnTutDoneStart" class="menu-item primary"><span data-i18n="start"></span></button>
+    </nav>
+  </section>
+
+  <section class="panel compact" id="panel-dayover" hidden>
+    <div class="seals">☾</div>
+    <h2 id="dayTitle"></h2>
+    <div class="rule"><span>✦</span></div>
+    <p class="tagline" id="dayText"></p>
+    <p class="complete-stats" id="dayStats"></p>
+    <nav class="menu-list">
+      <button id="btnAgain" class="menu-item primary"><span data-i18n="again"></span></button>
+      <button id="btnDayMenu" class="menu-item"><span data-i18n="menu"></span></button>
+    </nav>
+  </section>
+</div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
