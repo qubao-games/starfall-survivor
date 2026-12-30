@@ -6,7 +6,7 @@ while your weapon auto-fires, gather XP gems, pick 1-of-3 upgrades,
 dash out of surrounds, beat elites and the Starfall Colossus, and
 survive five minutes till dawn.
 
-🎮 **在线试玩 Play online:** https://qubao7891.github.io/starfall-survivor/
+🎮 **在线试玩 Play online:** https://qubao-games.github.io/starfall-survivor/
 
 手机、电脑打开即玩，无需安装。虚拟摇杆走位、武器自动攻击、升级三选一、
 冲刺突围，撑过 5 分钟或击败星尘巨像。9 种语言、完整新手教程、设置中心。
